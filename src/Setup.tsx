@@ -19,6 +19,9 @@ export function Setup({ config, change, close }: { config: Config; change: (valu
   const [page, setPage] = useState<Page>('people');
   const [draft, setDraft] = useState<Person>();
   const [message, setMessage] = useState('');
+  const [ruleDirty, setRuleDirty] = useState(false);
+  const [ruleError, setRuleError] = useState('');
+  const [ruleSaved, setRuleSaved] = useState(false);
   const [newList, setNewList] = useState<string>();
   const [teamCount, setTeamCount] = useState(String(config.teams.length));
   const [confirmCount, setConfirmCount] = useState<number>();
@@ -72,27 +75,55 @@ export function Setup({ config, change, close }: { config: Config; change: (valu
     if (rules.pins.some(rule => removed.has(rule.team))) setConfirmCount(next);
     else setCount(next);
   }
-  function addRule(event: FormEvent) {
-    event.preventDefault();
-    setMessage('');
-    if (!people.some(p => p.id === a)) { setMessage('Wähle die erste Person.'); return; }
+  function saveRule() {
+    function reject(message: string) {
+      setRuleError(message);
+      setRuleSaved(false);
+      return false;
+    }
+
+    if (!people.some(p => p.id === a)) return reject('Wähle die erste Person.');
     if (team) {
-      if (!teams.some(t => t.id === team)) { setMessage('Wähle ein verfügbares Team.'); return; }
-      if (rules.pins.some(p => p.person === a && p.team === team && p.mode === mode)) { setMessage('Diese Regel ist bereits vorhanden.'); return; }
+      if (!teams.some(t => t.id === team)) return reject('Wähle ein verfügbares Team.');
+      if (rules.pins.some(p => p.person === a && p.team === team && p.mode === mode)) {
+        return reject('Diese Regel ist bereits gespeichert.');
+      }
       change({ ...config, rules: { ...rules, pins: [...rules.pins, { person: a, team, mode }] } });
     } else {
-      if (a === b || !people.some(p => p.id === b)) { setMessage('Wähle zwei verschiedene Personen.'); return; }
+      if (a === b || !people.some(p => p.id === b)) return reject('Wähle zwei verschiedene Personen.');
       if (rules.pairs.some(p => p.kind === kind && p.mode === mode && ((p.a === a && p.b === b) || (p.a === b && p.b === a)))) {
-        setMessage('Diese Regel ist bereits vorhanden.');
-        return;
+        return reject('Diese Regel ist bereits gespeichert.');
       }
       change({ ...config, rules: { ...rules, pairs: [...rules.pairs, { a, b, kind, mode }] } });
     }
+    setRuleDirty(false);
+    setRuleError('');
+    setRuleSaved(true);
+    setA('');
+    setB('');
+    return true;
+  }
+  function showPage(next: Page) {
+    if (next === 'rules' && !ruleDirty && draft && people.some(p => p.id === draft.id)) {
+      setA(draft.id);
+    }
+    setPage(next);
+    setMessage('');
+    setNewList(undefined);
+    setTeamCount(String(teams.length));
+    setConfirmCount(undefined);
+  }
+  function backToBoard() {
+    if (ruleDirty) {
+      setPage('rules');
+      if (!saveRule()) return;
+    }
+    close();
   }
 
   return <Dialog title="Spiel vorbereiten" close={close}>
     <nav className="tabs" aria-label="Vorbereitung">{(Object.keys(pages) as Page[]).map(key =>
-      <button key={key} aria-pressed={page === key} onClick={() => { setPage(key); setMessage(''); setDraft(undefined); setNewList(undefined); setTeamCount(String(config.teams.length)); setConfirmCount(undefined); }}>{pages[key]}</button>)}</nav>
+      <button key={key} aria-pressed={page === key} onClick={() => showPage(key)}>{pages[key]}</button>)}</nav>
     <div className="dialog-body">
       {page === 'people' && (draft ? <form onSubmit={savePerson} className="field-stack">
         <h3>{people.some(p => p.id === draft.id) ? 'Person bearbeiten' : 'Person hinzufügen'}</h3>
@@ -155,7 +186,8 @@ export function Setup({ config, change, close }: { config: Config; change: (valu
           ['size', 'Gleich große Teams'], ['age', 'Ausgewogene Altersgruppen'],
           ['adult', 'Ein Erwachsener pro Team, sofern möglich'], ['family', 'Familien aufteilen'],
         ] as const).map(([key, label]) => <label key={key}>{label}<select value={rules[key]} onChange={e => change({ ...config, rules: { ...rules, [key]: e.target.value as Mode } })}>{Object.entries(modeNames).map(([value, name]) => <option value={value} key={value}>{name}</option>)}</select></label>)}</div>
-        <form className="field-stack rule-form" onSubmit={addRule}>
+        <form className="field-stack rule-form" noValidate onChange={() => { setRuleDirty(true); setRuleError(''); setRuleSaved(false); }}
+          onSubmit={event => { event.preventDefault(); saveRule(); }}>
           <h3>Individuelle Regel hinzufügen</h3>
           <p className="setup-help">Mit „Getrennt bleiben“ und der Priorität „Zwingend“ schließt du ein gemeinsames Team für zwei Personen aus.</p>
           <div className="fields"><label>Person<select required value={a} onChange={e => setA(e.target.value)}><option value="">Auswählen</option>{personOptions}</select></label>
@@ -166,7 +198,11 @@ export function Setup({ config, change, close }: { config: Config; change: (valu
             {team ? <label>Team<select required value={team} onChange={e => setTeam(e.target.value)}>{teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label> :
               <label>Zweite Person<select required value={b} onChange={e => setB(e.target.value)}><option value="">Auswählen</option>{personOptions}</select></label>}
             <label>Priorität<select value={mode} onChange={e => setMode(e.target.value as Pair['mode'])}><option value="required">Zwingend</option><option value="prefer">Bevorzugt</option></select></label></div>
-          <button className="button primary self-start">Regel hinzufügen</button>
+          <div className="actions">
+            <button type="submit" className="button primary">Regel speichern</button>
+            {ruleSaved && <p role="status">Die Regel wurde gespeichert.</p>}
+          </div>
+          {ruleError && <p className="error" role="alert">{ruleError}</p>}
         </form>
         <ul className="setup-list">{rules.pairs.map((p, i) => <li key={'pair-' + i}><span className="grow">{personLabel(p.a)} und {personLabel(p.b)} · {p.kind === 'together' ? 'zusammen' : 'getrennt'} · {modeNames[p.mode]}</span><button aria-label="Paarregel entfernen" className="mini" onClick={() => change({ ...config, rules: { ...rules, pairs: rules.pairs.filter((_, n) => n !== i) } })}>×</button></li>)}
           {rules.pins.map((p, i) => <li key={'pin-' + i}><span className="grow">{personLabel(p.person)} → {teams.find(t => t.id === p.team)?.name} · {modeNames[p.mode]}</span><button aria-label="Teamregel entfernen" className="mini" onClick={() => change({ ...config, rules: { ...rules, pins: rules.pins.filter((_, n) => n !== i) } })}>×</button></li>)}</ul>
@@ -177,11 +213,11 @@ export function Setup({ config, change, close }: { config: Config; change: (valu
       <label className="button secondary upload">JSON importieren<input type="file" accept=".json,application/json" onChange={async event => {
         const file = event.target.files?.[0]; event.target.value = '';
         if (!file) return;
-        try { const imported = await readConfig(file); change(imported); setTeamCount(String(imported.teams.length)); setConfirmCount(undefined); setNewList(undefined); setDraft(undefined); setA(''); setB(''); setTeam(''); setMessage('Konfiguration importiert.'); }
+        try { const imported = await readConfig(file); change(imported); setTeamCount(String(imported.teams.length)); setConfirmCount(undefined); setNewList(undefined); setDraft(undefined); setA(''); setB(''); setTeam(''); setRuleDirty(false); setRuleError(''); setRuleSaved(false); setMessage('Konfiguration importiert.'); }
         catch (error) { setMessage(error instanceof Error ? error.message : 'Import fehlgeschlagen.'); }
       }} /></label>
       <button className="button secondary" onClick={() => exportConfig(config)}>JSON exportieren</button></div>
-      <button className="button primary" onClick={close}>Zurück zum Spielbrett</button>
+      <button className="button primary" onClick={backToBoard}>{ruleDirty ? 'Speichern und zurück zum Spielbrett' : 'Zurück zum Spielbrett'}</button>
     </footer>
   </Dialog>;
 }
