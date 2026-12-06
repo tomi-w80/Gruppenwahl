@@ -39,7 +39,7 @@ Die Installation beziehungsweise der erstmalige Docker-Build benötigt Zugriff a
 
 ## Regeln und Zufall
 
-Für „Thomas und Stephan dürfen nicht im selben Team sein“ wählst du in **Regeln** die beiden Personen, den Typ **Getrennt bleiben** und die Priorität **Zwingend**. Übernimm die Regel mit **Regel speichern** oder **Speichern und zurück zum Spielbrett**.
+Für „Thomas und Stephan dürfen nicht im selben Team sein“ wählst du in **Regeln** die beiden Personen, den Typ **Getrennt bleiben** und die Priorität **Zwingend**. Übernimm die Regel mit **Regel speichern**. Darunter erscheinen die gespeicherten individuellen Regeln. Ein nicht gespeicherter Entwurf wird beim Verlassen des Regeldialogs verworfen.
 
 - **Zwingend** erzwingt die Regel. Die Prüfung meldet Konflikte vor dem Start. Zwingende Größen- und Altersbalance erlaubt für die jeweilige Anzahl pro Team den ab- oder aufgerundeten Durchschnitt.
 - **Bevorzugt** beteiligt die Regel an der Bewertung. Diese verwendet die quadrierten Teamgrößen mit höherem Gewicht für Größenbalance, die quadrierten Alterskategorien, fehlende Erwachsene und verletzte freiwillige Paar-, Familien- oder Teamregeln. Familienzugehörigkeiten werden anhand des eingetragenen Namens verglichen.
