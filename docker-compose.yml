@@ -1,0 +1,6 @@
+services:
+  team-challenge:
+    build: .
+    ports:
+      - "8083:80"
+    restart: unless-stopped
