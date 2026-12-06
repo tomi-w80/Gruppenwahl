@@ -162,3 +162,28 @@ test('Optimale Optionen entsprechen für kleine Konfigurationen vollständiger E
     }
   }
 });
+
+test('Die Beispieldaten sind direkt auf mehr als 20 Teilnehmende erweiterbar', () => {
+  const config = defaultConfig();
+  config.people.push({ ...makePerson(20), first: 'Neue Person' });
+  assert.ok(config.teams.every(team => team.max === null));
+  assert.deepEqual(loads(config, draw(config)), [4, 4, 4, 4, 5]);
+});
+
+test('25 Teilnehmende in sechs Teams mit Altersbalance und zwingender Trennung', () => {
+  const config = defaultConfig();
+  while (config.people.length < 25) config.people.push({ ...makePerson(config.people.length), first: 'Gast ' + config.people.length });
+  config.teams.push(makeTeam(5));
+  config.people.forEach((person, i) => { person.age = ages[i % ages.length]; });
+  config.rules.age = config.rules.adult = 'required';
+  const thomas = config.people.find(p => p.first === 'Thomas')!;
+  const stephan = config.people.find(p => p.first === 'Stephan')!;
+  config.rules.pairs.push({ a: thomas.id, b: stephan.id, kind: 'apart', mode: 'required' });
+  const result = draw(config);
+  assert.deepEqual(loads(config, result), [4, 4, 4, 4, 4, 5]);
+  assert.notEqual(result[thomas.id], result[stephan.id]);
+  for (const age of ages) {
+    const distribution = config.teams.map(t => config.people.filter(p => p.age === age && result[p.id] === t.id).length);
+    assert.ok(distribution.every(n => n >= 1 && n <= 2));
+  }
+});

@@ -36,7 +36,7 @@ export const makeTeam = (index: number, max: number | null = null): Team => ({
 });
 export const defaultConfig = (): Config => ({
   people: 'Thomas Rebecca Paul Karl Annett Jörg Johanna Henriette Stephan Anja Annabell Rosalie Roy Andrea Christoph Sofia Matthias Franziska Leo Therese'.split(' ').map((first, i) => ({ ...makePerson(i), first })),
-  teams: Array.from({ length: 5 }, (_, i) => makeTeam(i, 4)),
+  teams: Array.from({ length: 5 }, (_, i) => makeTeam(i)),
   rules: { size: 'prefer', age: 'prefer', adult: 'prefer', family: 'off', pairs: [], pins: [] },
 });
 

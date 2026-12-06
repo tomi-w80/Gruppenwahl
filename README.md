@@ -30,14 +30,16 @@ Die Installation beziehungsweise der erstmalige Docker-Build benötigt Zugriff a
 
 ## Eine Runde spielen
 
-1. **Spiel vorbereiten** öffnet die Teilnehmerliste, die Teamverwaltung und die Regeln. Die Beispieldaten enthalten 20 Teilnehmende mit offenen Alterskategorien und fünf Teams mit je vier Plätzen.
-2. Personen lassen sich bearbeiten, hinzufügen oder entfernen. Lade ein Foto hoch, stelle Ausschnitt und Zoom ein und übernimm das runde Profilbild. Alternativ steht eine Auswahl an Spielfiguren bereit.
-3. Teams haben einen Namen, eine Farbe, ein Symbol und optional ein Platzlimit. Wenn du mehr als 20 Teilnehmende einträgst, erhöhe die verfügbaren Plätze oder entferne Platzlimits.
+1. **Spiel vorbereiten** öffnet die Teilnehmerliste, die Teamverwaltung und die Regeln. Die Beispieldaten enthalten 20 Teilnehmende mit offenen Alterskategorien und fünf Teams. Die Auslosung ergibt damit fünf Viererteams.
+2. Personen lassen sich bearbeiten, hinzufügen oder entfernen. Mit **Neue Namensliste** kannst du die Teilnehmerliste auf einmal ersetzen. Wähle **Kind**, **Jugendlicher** oder **Erwachsener** direkt neben jedem Namen. Lade ein Foto hoch, stelle Ausschnitt und Zoom ein und übernimm das runde Profilbild. Alternativ steht eine Auswahl an Spielfiguren bereit.
+3. Gib unter **Teams** die gewünschte Anzahl ein und bestätige mit **Übernehmen**. Teams haben einen Namen, eine Farbe, ein Symbol und optional ein Platzlimit. Solange die Limits leer sind, ergeben sich die Teamgrößen aus der Teilnehmerzahl und den Regeln. Bei älteren Spielständen mit festen Viererlimits kannst du **Alle Platzlimits entfernen** wählen.
 4. **Spiel starten** prüft die Regeln und wählt die erste Person zufällig. **Würfeln** ermittelt das Team. Mit **Nächste Person** geht es weiter. Die **Automatik** übernimmt beide Schritte.
 5. Die Spielleitung kann die Runde pausieren, den letzten Zug zurücknehmen, Animationen überspringen, Ton und Vollbild steuern oder die Runde zurücksetzen. Änderungen an der Konfiguration setzen eine laufende Auslosung zurück. Beim Neuladen wird eine laufende Runde pausiert wiederhergestellt.
 6. Im Finale kannst du die Teams als PDF oder PNG speichern. Bei umfangreichen Ergebnissen entstehen mehrere PDF-Seiten beziehungsweise PNG-Dateien.
 
 ## Regeln und Zufall
+
+Für „Thomas und Stephan dürfen nicht im selben Team sein“ wählst du in **Regeln** die beiden Personen, den Typ **Getrennt bleiben** und die Priorität **Zwingend**.
 
 - **Zwingend** erzwingt die Regel. Die Prüfung meldet Konflikte vor dem Start. Zwingende Größen- und Altersbalance erlaubt für die jeweilige Anzahl pro Team den ab- oder aufgerundeten Durchschnitt.
 - **Bevorzugt** beteiligt die Regel an der Bewertung. Diese verwendet die quadrierten Teamgrößen mit höherem Gewicht für Größenbalance, die quadrierten Alterskategorien, fehlende Erwachsene und verletzte freiwillige Paar-, Familien- oder Teamregeln. Familienzugehörigkeiten werden anhand des eingetragenen Namens verglichen.
