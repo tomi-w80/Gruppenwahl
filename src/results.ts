@@ -1,4 +1,4 @@
-import { personName, type Config, type Game, type Person } from './model.ts';
+import { gameTitle, personName, type Config, type Game, type Person } from './model.ts';
 import { download } from './storage.ts';
 
 function photoOf(person: Person): Promise<HTMLImageElement | undefined> {
@@ -29,8 +29,8 @@ export async function exportResults(config: Config, game: Game, format: 'pdf' | 
     canvas.height = format === 'pdf' ? 1754 : 420 + rows.reduce((height, row) => height + 86 + 68 * row.block.length, 0);
     const ctx = canvas.getContext('2d')!;
     ctx.fillStyle = '#141634'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = '#ffc866'; ctx.font = 'bold 26px system-ui'; ctx.fillText('SILVESTER PARTY', 76, 100);
-    ctx.fillStyle = 'white'; ctx.font = '900 64px system-ui'; ctx.fillText('Ergebnis der Team Challenge', 76, 181, 1088);
+    ctx.fillStyle = '#ffc866'; ctx.font = 'bold 26px system-ui'; ctx.fillText('AUSLOSUNGSERGEBNIS', 76, 100);
+    ctx.fillStyle = 'white'; ctx.font = '900 64px system-ui'; ctx.fillText(gameTitle(config), 76, 181, 1088);
     ctx.fillStyle = '#c9c7e1'; ctx.font = '30px system-ui'; ctx.fillText(game.turns.length + ' Teilnehmende · ' + config.teams.length + ' Teams', 76, 238);
     let y = 316;
     for (const { team, block, continuation } of rows) {
@@ -51,7 +51,7 @@ export async function exportResults(config: Config, game: Game, format: 'pdf' | 
       }
       y += 32;
     }
-    ctx.fillStyle = '#c9c7e1'; ctx.font = '24px system-ui'; ctx.fillText(format === 'pdf' || items.length !== rows.length ? 'Team Challenge · Seite ' + page : 'Team Challenge', 76, canvas.height - 69);
+    ctx.fillStyle = '#c9c7e1'; ctx.font = '24px system-ui'; ctx.fillText(format === 'pdf' || items.length !== rows.length ? 'Gruppenwahl · Seite ' + page : 'Gruppenwahl', 76, canvas.height - 69);
     return canvas;
   }
 
@@ -76,12 +76,12 @@ export async function exportResults(config: Config, game: Game, format: 'pdf' | 
       if (i) pdf.addPage();
       pdf.addImage(canvas.toDataURL('image/jpeg', .88), 'JPEG', 0, 0, 210, 297);
     });
-    pdf.save('silvester-teams.pdf');
+    pdf.save('gruppenwahl-teams.pdf');
   } else {
     for (const [i, canvas] of canvases.entries()) {
       const png = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'));
       if (!png) throw Error('Das Ergebnisbild konnte nicht erstellt werden.');
-      download(png, canvases.length === 1 ? 'silvester-teams.png' : 'silvester-teams-' + (i + 1) + '.png');
+      download(png, canvases.length === 1 ? 'gruppenwahl-teams.png' : 'gruppenwahl-teams-' + (i + 1) + '.png');
     }
   }
 }

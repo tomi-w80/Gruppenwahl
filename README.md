@@ -1,6 +1,6 @@
-# Silvester Party · Team Challenge
+# Gruppenwahl
 
-Ein Browser-Spiel zur zufälligen Teamauslosung für die Silvesterparty. Eine Person leitet die Runde am Rechner. Der Vollbildmodus eignet sich für einen angeschlossenen Fernseher oder Beamer.
+Ein Browser-Spiel zur zufälligen Teamauslosung für Veranstaltungen. Eine Person leitet die Runde am Rechner. Der Vollbildmodus eignet sich für einen angeschlossenen Fernseher oder Beamer.
 
 ## Starten
 
@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Der Entwicklungsserver zeigt seine Adresse im Terminal an, normalerweise `http://localhost:5173`. Für den Partyabend lässt sich der Produktionsbuild lokal starten:
+Der Entwicklungsserver zeigt seine Adresse im Terminal an, normalerweise `http://localhost:5173`. Für eine Veranstaltung lässt sich der Produktionsbuild lokal starten:
 
 ```sh
 npm run build
@@ -30,8 +30,8 @@ Die Installation beziehungsweise der erstmalige Docker-Build benötigt Zugriff a
 
 ## Eine Runde spielen
 
-1. **Spiel vorbereiten** öffnet die Teilnehmerliste, die Teamverwaltung und die Regeln. Die Beispieldaten enthalten 20 Teilnehmende mit offenen Alterskategorien und fünf Teams. Die Auslosung ergibt damit fünf Viererteams.
-2. Personen lassen sich bearbeiten, hinzufügen oder entfernen. Mit **Neue Namensliste** kannst du die Teilnehmerliste auf einmal ersetzen. Wähle **Kind**, **Jugendlicher** oder **Erwachsener** direkt neben jedem Namen. Lade ein Foto hoch, stelle Ausschnitt und Zoom ein und übernimm das runde Profilbild. Alternativ steht eine Auswahl an Spielfiguren bereit.
+1. **Spiel vorbereiten** öffnet die Teilnehmerliste, die Teamverwaltung und die Regeln. Unter **Allgemein** kannst du den Spieltitel ändern. Die Beispieldaten enthalten 20 Teilnehmende mit offenen Alterskategorien und fünf Teams. Die Auslosung ergibt damit fünf Viererteams.
+2. Personen lassen sich bearbeiten, hinzufügen oder entfernen. Mit **Neue Namensliste** kannst du die Teilnehmerliste auf einmal ersetzen. **Alle Teilnehmenden löschen** leert nach Bestätigung die Liste, entfernt individuelle Teilnehmerregeln und setzt die Auslosung zurück. Team-Einstellungen und Spieltitel bleiben erhalten. Wähle **Kind**, **Jugendlicher** oder **Erwachsener** direkt neben jedem Namen. Lade ein Foto hoch, stelle Ausschnitt und Zoom ein und übernimm das runde Profilbild. Alternativ steht eine Auswahl an Spielfiguren bereit.
 3. Gib unter **Teams** die gewünschte Anzahl ein und bestätige mit **Übernehmen**. Teams haben einen Namen, eine Farbe, ein Symbol und optional ein Platzlimit. Solange die Limits leer sind, ergeben sich die Teamgrößen aus der Teilnehmerzahl und den Regeln. Bei älteren Spielständen mit festen Viererlimits kannst du **Alle Platzlimits entfernen** wählen.
 4. **Spiel starten** prüft die Regeln und wählt die erste Person zufällig. **Würfeln** ermittelt das Team. Mit **Nächste Person** geht es weiter. Die **Automatik** übernimmt beide Schritte.
 5. Die Spielleitung kann die Runde pausieren, den letzten Zug zurücknehmen, Animationen überspringen, Ton und Vollbild steuern oder die Runde zurücksetzen. Änderungen an der Konfiguration setzen eine laufende Auslosung zurück. Beim Neuladen wird eine laufende Runde pausiert wiederhergestellt.
@@ -51,7 +51,7 @@ In der allgemeinen Regelansicht kannst du beide Personen ausdrücklich wählen. 
 
 ## Daten und Export
 
-Teilnehmerdaten, zugeschnittene Fotos, Einstellungen und der Spielstand liegen in IndexedDB des verwendeten Browsers. Die Anwendung lädt diese Daten zu keinem Dienst hoch. Konfigurationen lassen sich als JSON sichern und importieren. JSON-Dateien enthalten auch die darin verwendeten Teilnehmerfotos und Bemerkungen. PDFs und PNGs enthalten Teamnamen und Mitglieder einschließlich Avataren.
+Teilnehmerdaten, zugeschnittene Fotos, Einstellungen und der Spielstand liegen in IndexedDB des verwendeten Browsers. Die Anwendung lädt diese Daten zu keinem Dienst hoch. Konfigurationen lassen sich als JSON sichern und importieren. JSON-Dateien enthalten auch die darin verwendeten Teilnehmerfotos und Bemerkungen. PDFs und PNGs enthalten den konfigurierten Spieltitel, die Teamnamen und Mitglieder einschließlich Avataren.
 
 ## Entwicklung
 
@@ -62,4 +62,4 @@ npm run build
 
 React, TypeScript und Vite bilden die Anwendung. Tailwind CSS und das App-Stylesheet gestalten die Oberfläche. Framer Motion animiert die Spielphasen; Three.js rendert den Würfel mit einer CSS-Alternative für Browser ohne WebGL. Die Melodien und Effekte entstehen im Browser per Web Audio.
 
-Die Spielbrettgrafik in `src/assets/spielbrett.webp` wurde für dieses Projekt mit dem integrierten ImageGen erzeugt. Bildbriefing: nächtliches Silvester-Spielbrett als 3D-Spielzeugdiorama mit bunten runden Feldern, goldenen Sternen, Münzen, einer Schatztruhe und Feuerwerk. Die Spielfiguren verwenden die Emoji-Schrift des Geräts.
+Die Spielbrettgrafik in `src/assets/spielbrett.webp` wurde für dieses Projekt mit dem integrierten ImageGen erzeugt. Bildbriefing: nächtliches Spielbrett als 3D-Spielzeugdiorama mit bunten runden Feldern, goldenen Sternen, Münzen, einer Schatztruhe und Feuerwerk. Die Spielfiguren verwenden die Emoji-Schrift des Geräts.

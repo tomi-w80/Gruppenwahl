@@ -1,11 +1,11 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Avatar, AvatarPicker } from './Avatar.tsx';
-import { ages, makePerson, makeTeam, personName, symbols, type Config, type Mode, type Pair, type Person } from './model.ts';
+import { ages, gameTitle, makePerson, makeTeam, personName, symbols, type Config, type Mode, type Pair, type Person } from './model.ts';
 import { exportConfig, readConfig } from './storage.ts';
 
-type Page = 'people' | 'teams' | 'rules';
+type Page = 'people' | 'teams' | 'rules' | 'general';
 type RuleType = Pair['kind'] | 'pin';
-const pages = { people: 'Teilnehmende', teams: 'Teams', rules: 'Regeln' };
+const pages = { people: 'Teilnehmende', teams: 'Teams', rules: 'Regeln', general: 'Allgemein' };
 const modeNames: Record<Mode, string> = { off: 'Aus', prefer: 'Bevorzugt', required: 'Zwingend' };
 
 export function Dialog({ title, children, close }: { title: string; children: ReactNode; close: () => void }) {
@@ -16,10 +16,15 @@ export function Dialog({ title, children, close }: { title: string; children: Re
   </dialog>;
 }
 
-export function Setup({ config, change, close }: { config: Config; change: (value: Config) => void; close: () => void }) {
+export function Setup({ config, change, rename, close }: {
+  config: Config; change: (value: Config) => void; rename: (title: string) => void; close: () => void;
+}) {
   const [page, setPage] = useState<Page>('people');
   const [draft, setDraft] = useState<Person>();
   const [message, setMessage] = useState('');
+  const [titleDraft, setTitleDraft] = useState(gameTitle(config));
+  const [titleSaved, setTitleSaved] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
   const [ruleError, setRuleError] = useState('');
   const [ruleSaved, setRuleSaved] = useState('');
   const [editingPair, setEditingPair] = useState<Pair>();
@@ -73,8 +78,14 @@ export function Setup({ config, change, close }: { config: Config; change: (valu
       const [first, ...last] = name.split(/\s+/);
       return { ...makePerson(i), first, last: last.join(' ') };
     });
+    replaceRoster(updated);
+  }
+  function replaceRoster(updated: Person[]) {
     change({ ...config, people: updated, rules: { ...rules, pairs: [], pins: [] } });
     resetRule();
+    setRulePersonId(undefined);
+    setRemove(undefined);
+    setConfirmClear(false);
     setNewList(undefined);
   }
   function saveCount(event: FormEvent) {
@@ -143,7 +154,16 @@ export function Setup({ config, change, close }: { config: Config; change: (valu
     setNewList(undefined);
     resetRule();
   }
+  function saveTitle(event: FormEvent) {
+    event.preventDefault();
+    const title = titleDraft.trim();
+    if (!title) return;
+    rename(title);
+    setTitleDraft(title);
+    setTitleSaved(true);
+  }
   function showPage(next: Page) {
+    setConfirmClear(false);
     if (next === 'rules') {
       if (page !== 'rules') openRules(page === 'people' ? draftPerson : undefined);
       return;
@@ -158,6 +178,16 @@ export function Setup({ config, change, close }: { config: Config; change: (valu
     <nav className="tabs" aria-label="Vorbereitung">{(Object.keys(pages) as Page[]).map(key =>
       <button key={key} aria-pressed={page === key} onClick={() => showPage(key)}>{pages[key]}</button>)}</nav>
     <div className="dialog-body">
+      {page === 'general' && <form className="field-stack" onSubmit={saveTitle}>
+        <label>Spieltitel<input value={titleDraft} required onChange={event => {
+          setTitleDraft(event.target.value);
+          setTitleSaved(false);
+        }} /></label>
+        <div className="actions">
+          <button type="submit" className="button primary" disabled={!titleDraft.trim() || titleDraft.trim() === gameTitle(config)}>Titel speichern</button>
+          {titleSaved && <p role="status">Der Spieltitel wurde gespeichert.</p>}
+        </div>
+      </form>}
       {page === 'people' && (draft ? <form onSubmit={savePerson} className="field-stack">
         <h3>{people.some(p => p.id === draft.id) ? 'Person bearbeiten' : 'Person hinzufügen'}</h3>
         <AvatarPicker key={draft.id} person={draft} change={setDraft} />
@@ -178,8 +208,21 @@ export function Setup({ config, change, close }: { config: Config; change: (valu
         <div className="actions"><button className="button primary" disabled={!newList.trim()}>Teilnehmerliste ersetzen</button>
           <button type="button" className="button secondary" onClick={() => setNewList(undefined)}>Abbrechen</button></div>
       </form> : <>
-        <div className="setup-bar"><h3>{people.length} Teilnehmende</h3><div className="actions"><button className="button secondary" onClick={() => setNewList('')}>Neue Namensliste</button><button className="button primary" onClick={() => setDraft(makePerson(people.length))}>+ Person</button></div></div>
-        <p className="setup-help">{people.filter(p => !p.age).length} ohne Alterskategorie. Für eine ausgewogene Mischung wähle für jede Person eine Kategorie aus.</p>
+        <div className="setup-bar"><h3>{people.length} Teilnehmende</h3><div className="actions">
+          {people.length > 0 && <button className="button secondary" onClick={() => setConfirmClear(true)}>Alle Teilnehmenden löschen</button>}
+          <button className="button secondary" onClick={() => { setConfirmClear(false); setNewList(''); }}>Neue Namensliste</button>
+          <button className="button primary" onClick={() => { setConfirmClear(false); setDraft(makePerson(people.length)); }}>+ Person</button>
+        </div></div>
+        {confirmClear && <section className="rule-form field-stack mb-3" aria-labelledby="clear-participants-title">
+          <h3 id="clear-participants-title">Teilnehmerliste leeren?</h3>
+          <p>Alle {people.length} Personen und ihre individuellen Regeln werden gelöscht. Die aktuelle Auslosung wird zurückgesetzt.</p>
+          <div className="actions">
+            <button type="button" className="button danger" onClick={() => replaceRoster([])}>Teilnehmerliste leeren</button>
+            <button type="button" className="button secondary" onClick={() => setConfirmClear(false)}>Abbrechen</button>
+          </div>
+        </section>}
+        {people.length ? <p className="setup-help">{people.filter(p => !p.age).length} ohne Alterskategorie. Für eine ausgewogene Mischung wähle für jede Person eine Kategorie aus.</p>
+          : <p className="setup-help">Die Teilnehmerliste ist leer. Füge einzelne Personen hinzu oder füge eine Namensliste ein.</p>}
         <ul className="setup-list">{people.map(p => <li key={p.id}><Avatar person={p} /><div className="grow">
           <strong>{personName(p)}</strong>{p.family && <small>{p.family}</small>}
         </div><select className="inline-age" aria-label={'Alterskategorie für ' + personName(p)} value={p.age} onChange={event => {
@@ -279,7 +322,8 @@ export function Setup({ config, change, close }: { config: Config; change: (valu
       <label className="button secondary upload">JSON importieren<input type="file" accept=".json,application/json" onChange={async event => {
         const file = event.target.files?.[0]; event.target.value = '';
         if (!file) return;
-        try { const imported = await readConfig(file); change(imported); setTeamCount(String(imported.teams.length)); setConfirmCount(undefined); setNewList(undefined); setDraft(undefined); setRulePersonId(undefined); resetRule(); setMessage('Konfiguration importiert.'); }
+        try { const imported = await readConfig(file); change(imported); setTeamCount(String(imported.teams.length)); setConfirmCount(undefined); setNewList(undefined); setDraft(undefined); setRulePersonId(undefined); resetRule(); setConfirmClear(false);
+          setTitleDraft(gameTitle(imported)); setTitleSaved(false); setMessage('Konfiguration importiert.'); }
         catch (error) { setMessage(error instanceof Error ? error.message : 'Import fehlgeschlagen.'); }
       }} /></label>
       <button className="button secondary" onClick={() => exportConfig(config)}>JSON exportieren</button></div>

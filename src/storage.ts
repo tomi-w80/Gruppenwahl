@@ -10,6 +10,7 @@ export const defaults = (): State => ({
 let database: Promise<IDBDatabase> | undefined;
 function openDatabase() {
   database ??= new Promise((resolve, reject) => {
+    // Keep the database identifier so existing installations retain their data.
     const request = indexedDB.open('silvester-team-challenge', 1);
     request.onupgradeneeded = () => request.result.createObjectStore('session');
     request.onsuccess = () => resolve(request.result);
@@ -50,5 +51,5 @@ export function download(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 export function exportConfig(config: Config) {
-  download(new Blob([JSON.stringify({ version: 1, config }, null, 2)], { type: 'application/json' }), 'team-challenge-konfiguration.json');
+  download(new Blob([JSON.stringify({ version: 1, config }, null, 2)], { type: 'application/json' }), 'gruppenwahl-konfiguration.json');
 }

@@ -13,7 +13,6 @@ ul{list-style:none;padding:0;margin:0}
 .top-inner{max-width:1532px;margin:auto;padding:14px clamp(16px,4vw,63px);display:flex;align-items:center;justify-content:space-between;gap:12px}
 .brand{display:flex;align-items:center;gap:12px;font-size:1.15rem;font-weight:850;line-height:1.03;letter-spacing:-.03em}
 .brand b{color:var(--gold)}
-.brand small{display:block;color:#b1aad7;font-size:.66rem;letter-spacing:.15em;margin-top:5px}
 .brand-icon,.panel-icon,.team-icon{display:inline-grid;place-items:center;flex:none}
 .brand-icon{width:42px;height:42px;border-radius:13px;background:linear-gradient(150deg,#885dff,#4f35bf);color:#fff3be;box-shadow:0 3px 0 #36237d,inset 0 1px 0 #bd9bff;transform:rotate(-8deg)}
 .brand-icon svg{width:24px;height:24px}
@@ -29,7 +28,8 @@ main{max-width:1532px;margin:auto;padding:clamp(23px,3vw,47px) clamp(16px,4vw,63
 .heading{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:clamp(16px,2.4vw,32px)}
 .eyebrow{display:flex;align-items:center;gap:6px;color:#c0b3fa;font-size:.73rem;font-weight:850;letter-spacing:.17em;text-transform:uppercase}
 .eyebrow span{color:var(--gold);font-size:1rem}
-h1 {font-size:clamp(2.5rem,5.15vw,5.1rem);line-height:1.02;letter-spacing:-.07em;font-weight:1000;margin-top:4px;text-shadow:0 5px 0 #17152a}
+.heading>div:first-child{min-width:0}
+h1 {overflow-wrap:anywhere;font-size:clamp(2.5rem,5.15vw,5.1rem);line-height:1.02;letter-spacing:-.07em;font-weight:1000;margin-top:4px;text-shadow:0 5px 0 #17152a}
 h1 em{font-style:normal;color:var(--gold)}
 .summary{display:flex;gap:8px;padding-bottom:3px;flex-wrap:wrap}
 .summary span{display:inline-flex;align-items:center;gap:6px;border:1px solid #3b3b64;border-radius:999px;background:#222344;color:#c7c3e1;padding:8px 12px;font-size:.85rem;white-space:nowrap}
@@ -97,7 +97,6 @@ input[type="checkbox"],input[type="range"]{accent-color:#b79cff}
 .volume{margin-top:12px;font-size:.82rem;color:#d4cee9;white-space:nowrap}
 .volume input{min-width:20px;flex:1}
 .page-foot{padding:25px 0;text-align:center;color:#aaa9c9;font-size:.77rem}
-.page-foot span{color:var(--gold);padding:0 5px}
 .error{color:#ffdfec;border:1px solid #914971;background:#462741;padding:10px 12px;border-radius:11px;overflow-wrap:anywhere}
 .notices{display:grid;gap:7px;margin-bottom:12px}
 dialog{background:#191c39;border:1px solid #626198;border-radius:21px;margin:auto;color:inherit;width:min(760px,calc(100% - 24px));max-height:calc(100% - 28px);box-shadow:0 25px 90px #07071b;overflow:auto}
@@ -134,7 +133,7 @@ dialog::backdrop{background:#090b20c9;backdrop-filter:blur(4px)}
 .crop-edit canvas{width:clamp(95px,20vw,150px);border:2px solid #bca3ef;border-radius:50%}
 .crop-edit .actions{grid-column:1/-1}
 @media(max-width:850px){.game-grid,.lower-grid{grid-template-columns:minmax(0,1fr) minmax(230px,.74fr)}.heading{align-items:start}.summary{justify-content:end}}
-@media(max-width:650px){.game-grid,.lower-grid{grid-template-columns:1fr}.team-list{max-height:none}.heading{flex-direction:column;gap:9px}.summary{justify-content:start}.board{min-height:380px}.board-top,.board-bottom{padding-left:12px;padding-right:12px}.top-actions{gap:5px}.top-actions .button{padding-inline:7px;font-size:.79rem}.top-actions .mini{min-width:36px}.brand{gap:7px;font-size:1rem}.brand-icon{width:34px;height:34px}.brand small{font-size:.58rem}.setup-button svg{display:none}.setup-list .team-fields{grid-template-columns:1fr 1fr}.team-fields .mini{justify-self:start}}
+@media(max-width:650px){.game-grid,.lower-grid{grid-template-columns:1fr}.team-list{max-height:none}.heading{flex-direction:column;gap:9px}.summary{justify-content:start}.board{min-height:380px}.board-top,.board-bottom{padding-left:12px;padding-right:12px}.top-actions{gap:5px}.top-actions .button{padding-inline:7px;font-size:.79rem}.top-actions .mini{min-width:36px}.brand{gap:7px;font-size:1rem}.brand-icon{width:34px;height:34px}.setup-button svg{display:none}.setup-list .team-fields{grid-template-columns:1fr 1fr}.team-fields .mini{justify-self:start}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 
 .opening-roster{display:flex;justify-content:center;flex-wrap:wrap;gap:4px;padding-top:8px;max-width:min(100%,520px);max-height:144px;overflow:auto}

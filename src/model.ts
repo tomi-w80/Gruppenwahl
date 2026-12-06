@@ -20,6 +20,7 @@ export type Mode = 'off' | 'prefer' | 'required';
 export type Pair = { a: string; b: string; kind: 'together' | 'apart'; mode: Exclude<Mode, 'off'> };
 export type Pin = { person: string; team: string; mode: Exclude<Mode, 'off'> };
 export interface Config {
+  title?: string;
   people: Person[];
   teams: Team[];
   rules: { size: Mode; age: Mode; adult: Mode; family: Mode; pairs: Pair[]; pins: Pin[] };
@@ -34,7 +35,10 @@ export const makePerson = (index: number): Person => ({ id: newId(), first: '', 
 export const makeTeam = (index: number, max: number | null = null): Team => ({
   id: newId(), name: teamNames[index] ?? 'Team ' + (index + 1), color: colors[index % colors.length], symbol: symbols[index % symbols.length], max,
 });
+export const defaultTitle = 'Team Challenge';
+export const gameTitle = (config: Config) => config.title?.trim() || defaultTitle;
 export const defaultConfig = (): Config => ({
+  title: defaultTitle,
   people: 'Thomas Rebecca Paul Karl Annett Jörg Johanna Henriette Stephan Anja Annabell Rosalie Roy Andrea Christoph Sofia Matthias Franziska Leo Therese'.split(' ').map((first, i) => ({ ...makePerson(i), first })),
   teams: Array.from({ length: 5 }, (_, i) => makeTeam(i)),
   rules: { size: 'prefer', age: 'prefer', adult: 'prefer', family: 'off', pairs: [], pins: [] },
@@ -44,6 +48,7 @@ const modes = new Set(['off', 'prefer', 'required']);
 export function validateConfig(config: Config): string | undefined {
   if (!Array.isArray(config?.people) || !Array.isArray(config.teams) || !config.rules ||
       !Array.isArray(config.rules.pairs) || !Array.isArray(config.rules.pins)) return 'Die Konfigurationsdatei hat ein ungültiges Format.';
+  if (config.title !== undefined && (typeof config.title !== 'string' || !config.title.trim())) return 'Der Spieltitel muss Text enthalten.';
   const keys = new Set<string>();
   const validId = (id: unknown) => typeof id === 'string' && /^[a-zA-Z0-9-]+$/.test(id) && !['constructor', 'prototype', 'toString', 'valueOf', 'hasOwnProperty'].includes(id);
   for (const p of config.people) {

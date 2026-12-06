@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ages, defaultConfig, makePerson, makeTeam, type Assignment, type Config } from '../src/model.ts';
+import { ages, defaultConfig, gameTitle, makePerson, makeTeam, validateConfig, type Assignment, type Config } from '../src/model.ts';
 import { solve } from '../src/solver.ts';
 
 function fixture(n: number, k: number): Config {
@@ -205,4 +205,16 @@ test('Offene Paarregeln ohne zweite Person bleiben bei der Auslosung inaktiv', (
   const completed = solve(config, assigned, 'p1');
   assert.equal(completed.kind, 'ok');
   assert.deepEqual(completed.options, ['t1']);
+});
+
+test('Ein eigener Spieltitel bleibt mit älteren Konfigurationen kompatibel', () => {
+  const config = defaultConfig();
+  delete config.title;
+  assert.equal(validateConfig(config), undefined);
+  assert.equal(gameTitle(config), 'Team Challenge');
+  config.title = 'Vereinscup';
+  assert.equal(validateConfig(config), undefined);
+  assert.equal(gameTitle(config), 'Vereinscup');
+  config.title = '   ';
+  assert.match(validateConfig(config) ?? '', /Spieltitel/);
 });

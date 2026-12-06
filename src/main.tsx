@@ -3,7 +3,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 
 import { motion, useReducedMotion } from 'framer-motion';
 import { Avatar } from './Avatar.tsx';
 import { Dialog, Setup } from './Setup.tsx';
-import { emptyGame, personName, randomIndex, type Assignment, type Config, type Game } from './model.ts';
+import { emptyGame, gameTitle, personName, randomIndex, type Assignment, type Config, type Game } from './model.ts';
 import { exportResults } from './results.ts';
 import { background, effect, enableAudio } from './sound.ts';
 import { defaults, load, save, type State } from './storage.ts';
@@ -63,6 +63,9 @@ function App() {
   const reduced = useReducedMotion();
   const { config, game, settings } = state;
   const { people, teams } = config;
+  const title = gameTitle(config);
+  const words = title.split(/\s+/);
+  const titleAccent = words.pop();
   const assigned: Assignment = Object.fromEntries(game.turns.map(turn => [turn.person, turn.team]));
   const current = people.find(p => p.id === game.current);
   const last = game.turns.at(-1);
@@ -82,6 +85,7 @@ function App() {
       .finally(() => { if (alive) setLoaded(true); });
     return () => { alive = false; worker.current?.terminate(); };
   }, []);
+  useEffect(() => { document.title = title + ' · Gruppenwahl'; }, [title]);
   useEffect(() => {
     if (!loaded) return;
     let active = true;
@@ -99,6 +103,11 @@ function App() {
   function changeConfig(value: Config) {
     setState(old => ({ ...old, config: value, game: emptyGame() }));
     setNotice('');
+    setFlash(undefined);
+    setCelebrate(false);
+  }
+  function rename(title: string) {
+    setState(old => ({ ...old, config: { ...old.config, title } }));
   }
   function setOption<K extends keyof State['settings']>(key: K, value: State['settings'][K]) {
     enableAudio();
@@ -217,7 +226,7 @@ function App() {
   const displayName = current ? personName(current) : lastPerson ? personName(lastPerson) : '';
   return <div className="shell">
     <header className="topbar"><div className="top-inner">
-      <div className="brand"><span className="brand-icon"><Icon name="dice" /></span><span>Silvester <b>Party</b><small>TEAM CHALLENGE</small></span></div>
+      <div className="brand"><span className="brand-icon"><Icon name="dice" /></span><span>Gruppen<b>wahl</b></span></div>
       <div className="top-actions">
         <button className="button secondary setup-button" disabled={!loaded} onClick={openSetup}><Icon name="settings" /><span>Spiel vorbereiten</span></button>
         <button className="mini" aria-label="Ton umschalten" title="Ton umschalten" aria-pressed={settings.sound || settings.music} onClick={() => {
@@ -230,7 +239,7 @@ function App() {
       </div>
     </div></header>
     <main>
-      <div className="heading"><div><p className="eyebrow"><span aria-hidden="true">✦</span> Die Silvester-Auslosung</p><h1>Team <em>Challenge</em></h1></div>
+      <div className="heading"><div><p className="eyebrow"><span aria-hidden="true">✦</span> Teamauslosung</p><h1>{words.length > 0 && words.join(' ') + ' '}<em>{titleAccent}</em></h1></div>
         <div className="summary"><span><Icon name="people" /> <b>{people.length}</b> Teilnehmende</span><span><Icon name="trophy" /> <b>{teams.length}</b> Teams</span></div></div>
       {(notice || storageError) && <div className="notices">{notice && <p role="alert" className="error">{notice}</p>}{storageError && <p role="alert" className="error">{storageError}</p>}</div>}
       <div className="game-grid">
@@ -241,7 +250,7 @@ function App() {
               <motion.div key={finished ? 'final' : !game.started ? 'start' : stage === 'opening' ? 'opening' : stage === 'roll' ? 'roll' : current?.id ?? String(game.turns.length)}
                 className="stage" initial={skip ? false : { opacity: 0, scale: .94, y: 8 }} animate={skip ? undefined : { opacity: 1, scale: 1, y: 0 }} transition={{ duration: skip ? 0 : .18 }}>
                 {finished ? <>
-                  <div className="welcome-icon" aria-hidden="true">🏆</div><h2>Die Teams stehen!</h2><p>{game.turns.length} Leute. {teams.length} Teams. Viel Spaß auf der Party!</p>
+                  <div className="welcome-icon" aria-hidden="true">🏆</div><h2>Die Teams stehen!</h2><p>{game.turns.length} Teilnehmende wurden auf {teams.length} Teams verteilt.</p>
                   <div className="actions board-actions"><button className="button primary" disabled={busyExport} onClick={() => results('pdf')}>PDF speichern</button><button className="button secondary" disabled={busyExport} onClick={() => results('png')}>PNG speichern</button></div>
                 </> : !game.started ? <>
                   <div className="welcome-icon" aria-hidden="true">🎲</div><h2>Wer landet wo?</h2><p>Ein Würfelwurf bringt dich ins Team.</p>
@@ -292,9 +301,9 @@ function App() {
           </div>
         </section>
       </div>
-      <footer className="page-foot">Silvester Party <span>✦</span> Team Challenge</footer>
+      <footer className="page-foot">Gruppenwahl</footer>
     </main>
-    {setup && <Setup config={config} change={changeConfig} close={() => setSetup(false)} />}
+    {setup && <Setup config={config} change={changeConfig} rename={rename} close={() => setSetup(false)} />}
     {confirm && <Dialog title={confirm === 'setup' ? 'Vorbereitung öffnen?' : 'Auslosung neu starten?'} close={() => setConfirm(undefined)}>
       <div className="dialog-body"><p>{confirm === 'setup' ? 'Änderungen an Personen, Teams oder Regeln beginnen eine neue Runde und verwerfen die aktuelle Auslosung.' : 'Die bisherigen Züge werden gelöscht. Personen, Teams und Regeln bleiben erhalten.'}</p></div>
       <footer className="dialog-foot"><button className="button secondary" onClick={() => setConfirm(undefined)}>Abbrechen</button><button className="button primary" onClick={() => {
