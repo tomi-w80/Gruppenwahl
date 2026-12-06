@@ -39,7 +39,9 @@ Die Installation beziehungsweise der erstmalige Docker-Build benötigt Zugriff a
 
 ## Regeln und Zufall
 
-Für „Thomas und Stephan dürfen nicht im selben Team sein“ wählst du in **Regeln** die beiden Personen, den Typ **Getrennt bleiben** und die Priorität **Zwingend**. Übernimm die Regel mit **Regel speichern**. Darunter erscheinen die gespeicherten individuellen Regeln. Die zweite Person ist optional. Ohne zweite Person bleibt die Regel offen und beeinflusst die Auslosung erst, wenn du sie über **Ergänzen** vervollständigst. Ein nicht gespeicherter Entwurf wird beim Verlassen des Regeldialogs verworfen.
+Öffne in der Teilnehmerliste **Regeln** bei Thomas. Wähle **Stephan** als erste Person und **Getrennt bleiben**. Mit **Regel speichern** wird die Trennung für Thomas und Stephan verbindlich eingetragen. Die Regel erscheint bei beiden Personen. Das Feld **Zweite Person** ist optional und erlaubt einen anderen Bezug als die geöffnete Person.
+
+In der allgemeinen Regelansicht kannst du beide Personen ausdrücklich wählen. Ohne zweite Person bleibt die Paarregel dort offen. Über **Ergänzen** kannst du sie vervollständigen. Noch nicht gespeicherte Eingaben werden beim Verlassen des Regeldialogs verworfen.
 
 - **Zwingend** erzwingt die Regel. Die Prüfung meldet Konflikte vor dem Start. Zwingende Größen- und Altersbalance erlaubt für die jeweilige Anzahl pro Team den ab- oder aufgerundeten Durchschnitt.
 - **Bevorzugt** beteiligt die Regel an der Bewertung. Diese verwendet die quadrierten Teamgrößen mit höherem Gewicht für Größenbalance, die quadrierten Alterskategorien, fehlende Erwachsene und verletzte freiwillige Paar-, Familien- oder Teamregeln. Familienzugehörigkeiten werden anhand des eingetragenen Namens verglichen.

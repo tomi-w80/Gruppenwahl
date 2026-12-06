@@ -23,6 +23,7 @@ export function Setup({ config, change, close }: { config: Config; change: (valu
   const [ruleError, setRuleError] = useState('');
   const [ruleSaved, setRuleSaved] = useState('');
   const [editingPair, setEditingPair] = useState<Pair>();
+  const [rulePersonId, setRulePersonId] = useState<string>();
   const [newList, setNewList] = useState<string>();
   const [teamCount, setTeamCount] = useState(String(config.teams.length));
   const [confirmCount, setConfirmCount] = useState<number>();
@@ -33,6 +34,12 @@ export function Setup({ config, change, close }: { config: Config; change: (valu
   const [kind, setKind] = useState<RuleType | ''>('');
   const [mode, setMode] = useState<Pair['mode'] | ''>('');
   const { people, teams, rules } = config;
+  const rulePerson = people.find(person => person.id === rulePersonId);
+  const draftPerson = people.find(person => person.id === draft?.id);
+  const rulePersonName = rulePerson ? personName(rulePerson) : '';
+  const ruleMode = mode || (rulePerson ? 'required' : '');
+  const visiblePairs = rulePerson ? rules.pairs.filter(p => p.a === rulePerson.id || p.b === rulePerson.id) : rules.pairs;
+  const visiblePins = rulePerson ? rules.pins.filter(p => p.person === rulePerson.id) : rules.pins;
   const personOptions = (exclude?: string) => people.filter(person => person.id !== exclude).map(person =>
     <option key={person.id} value={person.id}>{personName(person)}</option>);
   const personLabel = (id: string) => people.find(p => p.id === id) ? personName(people.find(p => p.id === id)!) : '';
@@ -94,28 +101,32 @@ export function Setup({ config, change, close }: { config: Config; change: (valu
       setRuleSaved('');
     }
 
-    if (!people.some(p => p.id === a)) return reject('Wähle die erste Person.');
     if (!kind) return reject('Wähle einen Regeltyp.');
+    const first = a || (kind === 'pin' ? rulePerson?.id ?? '' : '');
+    if (!people.some(p => p.id === first)) return reject('Wähle die erste Person.');
+    if (!ruleMode) return reject('Wähle eine Priorität.');
     if (kind === 'pin') {
       if (!teams.some(t => t.id === team)) return reject('Wähle ein Team.');
-      if (!mode) return reject('Wähle eine Priorität.');
-      if (rules.pins.some(p => p.person === a && p.team === team && p.mode === mode)) {
+      if (rules.pins.some(p => p.person === first && p.team === team && p.mode === ruleMode)) {
         return reject('Diese Regel ist bereits gespeichert.');
       }
-      change({ ...config, rules: { ...rules, pins: [...rules.pins, { person: a, team, mode }] } });
-    } else {
-      if (b && !people.some(p => p.id === b)) return reject('Wähle eine verfügbare zweite Person.');
-      if (a === b) return reject('Wähle zwei verschiedene Personen.');
-      if (!mode) return reject('Wähle eine Priorität.');
-      if (rules.pairs.some(p => p !== editingPair && p.kind === kind && p.mode === mode && ((p.a === a && p.b === b) || (p.a === b && p.b === a)))) {
-        return reject('Diese Regel ist bereits gespeichert.');
-      }
-      const pair = { a, b, kind, mode };
-      const pairs = editingPair ? rules.pairs.map(p => p === editingPair ? pair : p) : [...rules.pairs, pair];
-      change({ ...config, rules: { ...rules, pairs } });
+      change({ ...config, rules: { ...rules, pins: [...rules.pins, { person: first, team, mode: ruleMode }] } });
+      resetRule();
+      setRuleSaved('Die Regel wurde gespeichert.');
+      return;
     }
+    const second = b || rulePerson?.id || '';
+    if (second && !people.some(p => p.id === second)) return reject('Wähle eine verfügbare zweite Person.');
+    if (first === second) return reject('Wähle zwei verschiedene Personen.');
+    if (rules.pairs.some(p => p !== editingPair && p.kind === kind && p.mode === ruleMode &&
+      ((p.a === first && p.b === second) || (p.a === second && p.b === first)))) {
+      return reject('Diese Regel ist bereits gespeichert.');
+    }
+    const pair = { a: first, b: second, kind, mode: ruleMode };
+    const pairs = editingPair ? rules.pairs.map(p => p === editingPair ? pair : p) : [...rules.pairs, pair];
+    change({ ...config, rules: { ...rules, pairs } });
     resetRule();
-    setRuleSaved(kind !== 'pin' && !b ? 'Offene Regel gespeichert.' : 'Die Regel wurde gespeichert.');
+    setRuleSaved(second ? 'Regel für ' + personLabel(first) + ' und ' + personLabel(second) + ' gespeichert.' : 'Offene Regel gespeichert.');
   }
   function editPair(pair: Pair) {
     resetRule();
@@ -125,8 +136,18 @@ export function Setup({ config, change, close }: { config: Config; change: (valu
     setKind(pair.kind);
     setMode(pair.mode);
   }
+  function openRules(person?: Person) {
+    setRulePersonId(person?.id);
+    setPage('rules');
+    setMessage('');
+    setNewList(undefined);
+    resetRule();
+  }
   function showPage(next: Page) {
-    if (page !== next && next === 'rules') resetRule();
+    if (next === 'rules') {
+      if (page !== 'rules') openRules(page === 'people' ? draftPerson : undefined);
+      return;
+    }
     setPage(next);
     setMessage('');
     setNewList(undefined);
@@ -145,7 +166,11 @@ export function Setup({ config, change, close }: { config: Config; change: (valu
           <label>Alterskategorie<select value={draft.age} onChange={e => setDraft({ ...draft, age: e.target.value as Person['age'] })}><option value="">Offen</option>{ages.map(age => <option key={age}>{age}</option>)}</select></label>
           <label>Familienzugehörigkeit<input value={draft.family} onChange={e => setDraft({ ...draft, family: e.target.value })} /></label></div>
         <label>Bemerkungen<textarea rows={2} value={draft.notes} onChange={e => setDraft({ ...draft, notes: e.target.value })} /></label>
-        <div className="actions"><button className="button primary">Speichern</button><button type="button" className="button secondary" onClick={() => setDraft(undefined)}>Abbrechen</button></div>
+        <div className="actions">
+          <button className="button primary">Speichern</button>
+          {draftPerson && <button type="button" className="button secondary" onClick={() => openRules(draftPerson)}>Regeln für {personName(draftPerson)}</button>}
+          <button type="button" className="button secondary" onClick={() => setDraft(undefined)}>Abbrechen</button>
+        </div>
       </form> : newList !== undefined ? <form onSubmit={replacePeople} className="field-stack">
         <h3>Neue Teilnehmerliste</h3>
         <label>Namen, einer pro Zeile<textarea autoFocus required rows={8} value={newList} onChange={e => setNewList(e.target.value)} /></label>
@@ -160,7 +185,8 @@ export function Setup({ config, change, close }: { config: Config; change: (valu
         </div><select className="inline-age" aria-label={'Alterskategorie für ' + personName(p)} value={p.age} onChange={event => {
           change({ ...config, people: people.map(person => person.id === p.id ? { ...person, age: event.target.value as Person['age'] } : person) });
         }}><option value="">Alter offen</option>{ages.map(age => <option key={age}>{age}</option>)}</select>{remove === p.id ? <><button className="button danger" onClick={() => deletePerson(p.id)}>Entfernen</button><button className="mini" aria-label="Entfernen abbrechen" onClick={() => setRemove(undefined)}>×</button></> :
-          <><button className="button secondary" onClick={() => setDraft(p)}>Bearbeiten</button><button className="mini" aria-label={personName(p) + ' entfernen'} onClick={() => setRemove(p.id)}>×</button></>}</li>)}</ul>
+          <><button className="button secondary" onClick={() => setDraft(p)}>Bearbeiten</button>
+          <button className="button secondary" aria-label={'Regeln für ' + personName(p)} onClick={() => openRules(p)}>Regeln</button><button className="mini" aria-label={personName(p) + ' entfernen'} onClick={() => setRemove(p.id)}>×</button></>}</li>)}</ul>
       </>)}
       {page === 'teams' && <>
         <div className="setup-bar"><form className="team-count" onSubmit={saveCount}>
@@ -194,6 +220,9 @@ export function Setup({ config, change, close }: { config: Config; change: (valu
         })}</ul>
       </>}
       {page === 'rules' && <div className="field-stack">
+        {rulePerson && <div className="setup-bar rule-form"><h3>Regeln für {rulePersonName}</h3>
+          <button className="button secondary" onClick={() => { setDraft(undefined); openRules(); }}>Alle Regeln</button>
+        </div>}
         <div className="fields">{([
           ['size', 'Gleich große Teams'], ['age', 'Ausgewogene Altersgruppen'],
           ['adult', 'Ein Erwachsener pro Team, sofern möglich'], ['family', 'Familien aufteilen'],
@@ -201,13 +230,15 @@ export function Setup({ config, change, close }: { config: Config; change: (valu
         <form className="field-stack rule-form" noValidate onChange={() => { setRuleError(''); setRuleSaved(''); }}
           onSubmit={event => { event.preventDefault(); saveRule(); }}>
           <h3>{editingPair ? 'Offene Regel ergänzen' : 'Individuelle Regel hinzufügen'}</h3>
-          <p className="setup-help">Paarregeln ohne zweite Person bleiben offen und werden bei der Auslosung erst nach dem Ergänzen berücksichtigt.</p>
+          <p className="setup-help">{rulePerson
+            ? <>Wähle die andere Person und den Regeltyp. Bei einer Paarregel gilt ohne weitere Auswahl <strong>{rulePersonName}</strong> als zweite Person.</>
+            : 'Öffne die Regeln direkt bei einer Person, damit sie als Bezug für Paarregeln gilt. Hier bleiben Paarregeln ohne zweite Person offen.'}</p>
           <div className="fields">
-            <label>Erste Person<select required value={a} onChange={event => {
+            <label>Erste Person<select value={a || (kind === 'pin' ? rulePerson?.id ?? '' : '')} onChange={event => {
               const person = event.target.value;
               setA(person);
               if (b === person) setB('');
-            }}><option value="">Auswählen</option>{personOptions()}</select></label>
+            }}><option value="">{kind === 'pin' && rulePerson ? rulePersonName + ' verwenden' : 'Auswählen'}</option>{personOptions(kind === 'pin' ? undefined : rulePerson?.id)}</select></label>
             <label>Regeltyp<select required value={kind} onChange={event => {
               setKind(event.target.value as RuleType | '');
               setB('');
@@ -216,9 +247,9 @@ export function Setup({ config, change, close }: { config: Config; change: (valu
             {kind === 'pin' && <label>Team<select required value={team} onChange={event => setTeam(event.target.value)}>
               <option value="">Auswählen</option>{teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>}
             {(kind === 'apart' || kind === 'together') && <label>Zweite Person (optional)<select value={b} onChange={event => setB(event.target.value)}>
-              <option value="">Offen lassen</option>{personOptions(a)}</select></label>}
-            <label>Priorität<select required value={mode} onChange={event => setMode(event.target.value as Pair['mode'] | '')}>
-              <option value="">Auswählen</option><option value="required">Zwingend</option><option value="prefer">Bevorzugt</option></select></label>
+              <option value="">{rulePerson ? rulePersonName + ' verwenden' : 'Offen lassen'}</option>{personOptions(a)}</select></label>}
+            <label>Priorität<select required value={ruleMode} onChange={event => setMode(event.target.value as Pair['mode'] | '')}>
+              <option value="" disabled={!!rulePerson}>Auswählen</option><option value="required">Zwingend</option><option value="prefer">Bevorzugt</option></select></label>
           </div>
           <div className="actions">
             <button type="submit" className="button primary">Regel speichern</button>
@@ -228,8 +259,8 @@ export function Setup({ config, change, close }: { config: Config; change: (valu
           {ruleError && <p className="error" role="alert">{ruleError}</p>}
         </form>
         <h3>Gespeicherte individuelle Regeln</h3>
-        {!rules.pairs.length && !rules.pins.length && <p className="setup-help">Es sind keine individuellen Regeln gespeichert.</p>}
-        <ul className="setup-list">{rules.pairs.map((p, i) => <li key={'pair-' + i}>
+        {!visiblePairs.length && !visiblePins.length && <p className="setup-help">Es sind keine individuellen Regeln gespeichert.</p>}
+        <ul className="setup-list">{visiblePairs.map((p, i) => <li key={'pair-' + i}>
           <span className="grow">
             {personLabel(p.a)}{p.b ? ' und ' + personLabel(p.b) : ''} · {p.kind === 'together' ? 'zusammen' : 'getrennt'} · {modeNames[p.mode]}
             {!p.b && <small>Offen · zweite Person fehlt</small>}
@@ -237,10 +268,10 @@ export function Setup({ config, change, close }: { config: Config; change: (valu
           {!p.b && <button className="button secondary" onClick={() => editPair(p)}>Ergänzen</button>}
           <button aria-label="Paarregel entfernen" className="mini" onClick={() => {
             if (editingPair === p) resetRule();
-            change({ ...config, rules: { ...rules, pairs: rules.pairs.filter((_, n) => n !== i) } });
+            change({ ...config, rules: { ...rules, pairs: rules.pairs.filter(pair => pair !== p) } });
           }}>×</button>
         </li>)}
-          {rules.pins.map((p, i) => <li key={'pin-' + i}><span className="grow">{personLabel(p.person)} → {teams.find(t => t.id === p.team)?.name} · {modeNames[p.mode]}</span><button aria-label="Teamregel entfernen" className="mini" onClick={() => change({ ...config, rules: { ...rules, pins: rules.pins.filter((_, n) => n !== i) } })}>×</button></li>)}</ul>
+          {visiblePins.map((p, i) => <li key={'pin-' + i}><span className="grow">{personLabel(p.person)} → {teams.find(t => t.id === p.team)?.name} · {modeNames[p.mode]}</span><button aria-label="Teamregel entfernen" className="mini" onClick={() => change({ ...config, rules: { ...rules, pins: rules.pins.filter(pin => pin !== p) } })}>×</button></li>)}</ul>
       </div>}
       {message && <p className="error" role="alert">{message}</p>}
     </div>
@@ -248,7 +279,7 @@ export function Setup({ config, change, close }: { config: Config; change: (valu
       <label className="button secondary upload">JSON importieren<input type="file" accept=".json,application/json" onChange={async event => {
         const file = event.target.files?.[0]; event.target.value = '';
         if (!file) return;
-        try { const imported = await readConfig(file); change(imported); setTeamCount(String(imported.teams.length)); setConfirmCount(undefined); setNewList(undefined); setDraft(undefined); resetRule(); setMessage('Konfiguration importiert.'); }
+        try { const imported = await readConfig(file); change(imported); setTeamCount(String(imported.teams.length)); setConfirmCount(undefined); setNewList(undefined); setDraft(undefined); setRulePersonId(undefined); resetRule(); setMessage('Konfiguration importiert.'); }
         catch (error) { setMessage(error instanceof Error ? error.message : 'Import fehlgeschlagen.'); }
       }} /></label>
       <button className="button secondary" onClick={() => exportConfig(config)}>JSON exportieren</button></div>
