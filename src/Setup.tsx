@@ -21,7 +21,8 @@ export function Setup({ config, change, close }: { config: Config; change: (valu
   const [draft, setDraft] = useState<Person>();
   const [message, setMessage] = useState('');
   const [ruleError, setRuleError] = useState('');
-  const [ruleSaved, setRuleSaved] = useState(false);
+  const [ruleSaved, setRuleSaved] = useState('');
+  const [editingPair, setEditingPair] = useState<Pair>();
   const [newList, setNewList] = useState<string>();
   const [teamCount, setTeamCount] = useState(String(config.teams.length));
   const [confirmCount, setConfirmCount] = useState<number>();
@@ -84,12 +85,13 @@ export function Setup({ config, change, close }: { config: Config; change: (valu
     setKind('');
     setMode('');
     setRuleError('');
-    setRuleSaved(false);
+    setRuleSaved('');
+    setEditingPair(undefined);
   }
   function saveRule() {
     function reject(message: string) {
       setRuleError(message);
-      setRuleSaved(false);
+      setRuleSaved('');
     }
 
     if (!people.some(p => p.id === a)) return reject('Wähle die erste Person.');
@@ -102,16 +104,26 @@ export function Setup({ config, change, close }: { config: Config; change: (valu
       }
       change({ ...config, rules: { ...rules, pins: [...rules.pins, { person: a, team, mode }] } });
     } else {
-      if (!people.some(p => p.id === b)) return reject('Wähle die zweite Person.');
+      if (b && !people.some(p => p.id === b)) return reject('Wähle eine verfügbare zweite Person.');
       if (a === b) return reject('Wähle zwei verschiedene Personen.');
       if (!mode) return reject('Wähle eine Priorität.');
-      if (rules.pairs.some(p => p.kind === kind && p.mode === mode && ((p.a === a && p.b === b) || (p.a === b && p.b === a)))) {
+      if (rules.pairs.some(p => p !== editingPair && p.kind === kind && p.mode === mode && ((p.a === a && p.b === b) || (p.a === b && p.b === a)))) {
         return reject('Diese Regel ist bereits gespeichert.');
       }
-      change({ ...config, rules: { ...rules, pairs: [...rules.pairs, { a, b, kind, mode }] } });
+      const pair = { a, b, kind, mode };
+      const pairs = editingPair ? rules.pairs.map(p => p === editingPair ? pair : p) : [...rules.pairs, pair];
+      change({ ...config, rules: { ...rules, pairs } });
     }
     resetRule();
-    setRuleSaved(true);
+    setRuleSaved(kind !== 'pin' && !b ? 'Offene Regel gespeichert.' : 'Die Regel wurde gespeichert.');
+  }
+  function editPair(pair: Pair) {
+    resetRule();
+    setEditingPair(pair);
+    setA(pair.a);
+    setB(pair.b);
+    setKind(pair.kind);
+    setMode(pair.mode);
   }
   function showPage(next: Page) {
     if (page !== next && next === 'rules') resetRule();
@@ -186,10 +198,10 @@ export function Setup({ config, change, close }: { config: Config; change: (valu
           ['size', 'Gleich große Teams'], ['age', 'Ausgewogene Altersgruppen'],
           ['adult', 'Ein Erwachsener pro Team, sofern möglich'], ['family', 'Familien aufteilen'],
         ] as const).map(([key, label]) => <label key={key}>{label}<select value={rules[key]} onChange={e => change({ ...config, rules: { ...rules, [key]: e.target.value as Mode } })}>{Object.entries(modeNames).map(([value, name]) => <option value={value} key={value}>{name}</option>)}</select></label>)}</div>
-        <form className="field-stack rule-form" noValidate onChange={() => { setRuleError(''); setRuleSaved(false); }}
+        <form className="field-stack rule-form" noValidate onChange={() => { setRuleError(''); setRuleSaved(''); }}
           onSubmit={event => { event.preventDefault(); saveRule(); }}>
-          <h3>Individuelle Regel hinzufügen</h3>
-          <p className="setup-help">Die Regel gilt, sobald du sie speicherst. „Getrennt bleiben“ mit der Priorität „Zwingend“ schließt ein gemeinsames Team aus.</p>
+          <h3>{editingPair ? 'Offene Regel ergänzen' : 'Individuelle Regel hinzufügen'}</h3>
+          <p className="setup-help">Paarregeln ohne zweite Person bleiben offen und werden bei der Auslosung erst nach dem Ergänzen berücksichtigt.</p>
           <div className="fields">
             <label>Erste Person<select required value={a} onChange={event => {
               const person = event.target.value;
@@ -200,23 +212,34 @@ export function Setup({ config, change, close }: { config: Config; change: (valu
               setKind(event.target.value as RuleType | '');
               setB('');
               setTeam('');
-            }}><option value="">Auswählen</option><option value="together">Zusammenbleiben</option><option value="apart">Getrennt bleiben</option><option value="pin" disabled={!teams.length}>Festes Team</option></select></label>
+            }}><option value="">Auswählen</option><option value="together">Zusammenbleiben</option><option value="apart">Getrennt bleiben</option><option value="pin" disabled={!!editingPair || !teams.length}>Festes Team</option></select></label>
             {kind === 'pin' && <label>Team<select required value={team} onChange={event => setTeam(event.target.value)}>
               <option value="">Auswählen</option>{teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>}
-            {(kind === 'apart' || kind === 'together') && <label>Zweite Person<select required value={b} onChange={event => setB(event.target.value)}>
-              <option value="">Auswählen</option>{personOptions(a)}</select></label>}
+            {(kind === 'apart' || kind === 'together') && <label>Zweite Person (optional)<select value={b} onChange={event => setB(event.target.value)}>
+              <option value="">Offen lassen</option>{personOptions(a)}</select></label>}
             <label>Priorität<select required value={mode} onChange={event => setMode(event.target.value as Pair['mode'] | '')}>
               <option value="">Auswählen</option><option value="required">Zwingend</option><option value="prefer">Bevorzugt</option></select></label>
           </div>
           <div className="actions">
             <button type="submit" className="button primary">Regel speichern</button>
-            {ruleSaved && <p role="status">Die Regel wurde gespeichert.</p>}
+            {editingPair && <button type="button" className="button secondary" onClick={resetRule}>Abbrechen</button>}
+            {ruleSaved && <p role="status">{ruleSaved}</p>}
           </div>
           {ruleError && <p className="error" role="alert">{ruleError}</p>}
         </form>
         <h3>Gespeicherte individuelle Regeln</h3>
         {!rules.pairs.length && !rules.pins.length && <p className="setup-help">Es sind keine individuellen Regeln gespeichert.</p>}
-        <ul className="setup-list">{rules.pairs.map((p, i) => <li key={'pair-' + i}><span className="grow">{personLabel(p.a)} und {personLabel(p.b)} · {p.kind === 'together' ? 'zusammen' : 'getrennt'} · {modeNames[p.mode]}</span><button aria-label="Paarregel entfernen" className="mini" onClick={() => change({ ...config, rules: { ...rules, pairs: rules.pairs.filter((_, n) => n !== i) } })}>×</button></li>)}
+        <ul className="setup-list">{rules.pairs.map((p, i) => <li key={'pair-' + i}>
+          <span className="grow">
+            {personLabel(p.a)}{p.b ? ' und ' + personLabel(p.b) : ''} · {p.kind === 'together' ? 'zusammen' : 'getrennt'} · {modeNames[p.mode]}
+            {!p.b && <small>Offen · zweite Person fehlt</small>}
+          </span>
+          {!p.b && <button className="button secondary" onClick={() => editPair(p)}>Ergänzen</button>}
+          <button aria-label="Paarregel entfernen" className="mini" onClick={() => {
+            if (editingPair === p) resetRule();
+            change({ ...config, rules: { ...rules, pairs: rules.pairs.filter((_, n) => n !== i) } });
+          }}>×</button>
+        </li>)}
           {rules.pins.map((p, i) => <li key={'pin-' + i}><span className="grow">{personLabel(p.person)} → {teams.find(t => t.id === p.team)?.name} · {modeNames[p.mode]}</span><button aria-label="Teamregel entfernen" className="mini" onClick={() => change({ ...config, rules: { ...rules, pins: rules.pins.filter((_, n) => n !== i) } })}>×</button></li>)}</ul>
       </div>}
       {message && <p className="error" role="alert">{message}</p>}

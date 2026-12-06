@@ -34,7 +34,7 @@ export function solve(config: Config, committed: Assignment = {}, next?: string,
     return i;
   }
   for (const rule of rules.pairs) {
-    if (rule.mode === 'required' && rule.kind === 'together') parent[root(personIndex.get(rule.a)!)] = root(personIndex.get(rule.b)!);
+    if (rule.b && rule.mode === 'required' && rule.kind === 'together') parent[root(personIndex.get(rule.a)!)] = root(personIndex.get(rule.b)!);
   }
   const components: number[][] = [];
   const componentMap = new Map<number, number>();
@@ -77,7 +77,7 @@ export function solve(config: Config, committed: Assignment = {}, next?: string,
     } else if (kind === 'apart') constant++;
   }
   for (const rule of rules.pairs) {
-    if (rule.mode === 'required' && rule.kind === 'together') continue;
+    if (!rule.b || (rule.mode === 'required' && rule.kind === 'together')) continue;
     pair(forPerson(rule.a), forPerson(rule.b), rule.kind, rule.mode === 'required');
   }
   if (rules.family !== 'off') {

@@ -62,7 +62,7 @@ export function validateConfig(config: Config): string | undefined {
   }
   const { size, age, adult, family, pairs, pins } = config.rules;
   if (![size, age, adult, family].every(mode => modes.has(mode)) ||
-      pairs.some(p => !p || p.a === p.b || !keys.has(p.a) || !keys.has(p.b) || !['together', 'apart'].includes(p.kind) || !['prefer', 'required'].includes(p.mode)) ||
+      pairs.some(p => !p || p.a === p.b || !keys.has(p.a) || (p.b !== '' && !keys.has(p.b)) || !['together', 'apart'].includes(p.kind) || !['prefer', 'required'].includes(p.mode)) ||
       pins.some(p => !p || !keys.has(p.person) || !teams.has(p.team) || !['prefer', 'required'].includes(p.mode))) return 'Mindestens eine Regel verweist auf eine unbekannte Person, ein unbekanntes Team oder eine ungültige Einstellung.';
   return undefined;
 }

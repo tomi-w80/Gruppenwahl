@@ -187,3 +187,22 @@ test('25 Teilnehmende in sechs Teams mit Altersbalance und zwingender Trennung',
     assert.ok(distribution.every(n => n >= 1 && n <= 2));
   }
 });
+
+test('Offene Paarregeln ohne zweite Person bleiben bei der Auslosung inaktiv', () => {
+  const config = fixture(4, 2);
+  const unrestricted = solve(config, {}, 'p0');
+  config.rules.pairs = [
+    { a: 'p0', b: '', kind: 'apart', mode: 'required' },
+    { a: 'p0', b: '', kind: 'together', mode: 'required' },
+    { a: 'p0', b: '', kind: 'apart', mode: 'prefer' },
+  ];
+  assert.deepEqual(solve(config, {}, 'p0'), unrestricted);
+  const assigned = { p0: 't0' };
+  const stillOpen = solve(config, assigned, 'p1');
+  assert.equal(stillOpen.kind, 'ok');
+  assert.deepEqual(stillOpen.options, ['t0', 't1']);
+  config.rules.pairs[0].b = 'p1';
+  const completed = solve(config, assigned, 'p1');
+  assert.equal(completed.kind, 'ok');
+  assert.deepEqual(completed.options, ['t1']);
+});
